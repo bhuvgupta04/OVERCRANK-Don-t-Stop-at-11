@@ -71,9 +71,7 @@ jobs:
           html/custom_html_shell=""
           html/head_include=""
           html/canvas_resize_policy=2
-          htmlותר
           EOF
-            sed -i '/^htmlותר$/d' "$PRESETS"
           fi
           mkdir -p "$PROJECT_DIR/build"
 
