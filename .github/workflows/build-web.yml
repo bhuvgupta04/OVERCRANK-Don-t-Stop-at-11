@@ -55,7 +55,7 @@ jobs:
           export_filter="all_resources"
           include_filter=""
           exclude_filter=""
-          export_path="build/index.html"
+          export_path="/tmp/OVERCRANK-web/index.html"
           encryption_include_filters=""
           encryption_exclude_filters=""
           encrypt_pck=false
@@ -74,17 +74,18 @@ jobs:
           html/canvas_resize_policy=2
           EOF
           fi
-          mkdir -p "$PROJECT_DIR/build"
-          REAL_BUILD_DIR="$(cd "$PROJECT_DIR/build" && pwd)"
-          sed -i "s|^export_path=.*|export_path=\"$REAL_BUILD_DIR/index.html\"|" "$PRESETS"
+          mkdir -p /tmp/OVERCRANK-web
+          sed -i 's|^export_path=.*|export_path="/tmp/OVERCRANK-web/index.html"|' "$PRESETS"
+          echo "Export directory:"
+          ls -ld /tmp/OVERCRANK-web
 
       - name: Export Web build
-        run: godot --headless --path "$PROJECT_DIR" --export-release "Web" "$PROJECT_DIR/build/index.html"
+        run: godot --headless --path "$PROJECT_DIR" --export-release "Web" /tmp/OVERCRANK-web/index.html
 
       - name: Package for itch.io
         shell: bash
         run: |
-          cd "$PROJECT_DIR/build"
+          cd /tmp/OVERCRANK-web
           zip -r "$GITHUB_WORKSPACE/OVERCRANK-web-itch.zip" .
 
       - name: Upload itch.io package
