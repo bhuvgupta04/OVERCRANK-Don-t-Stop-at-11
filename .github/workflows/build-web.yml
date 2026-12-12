@@ -1,0 +1,94 @@
+name: Build OVERCRANK for itch.io
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "OVERCRANK! — Don't Stop at 11.zip"
+      - ".github/workflows/build-web.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  export-web:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Godot 4.8
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.8.0
+          use-dotnet: false
+
+      - name: Extract game project
+        shell: bash
+        run: |
+          mkdir -p game
+          unzip -q "OVERCRANK! — Don't Stop at 11.zip" -d game
+          PROJECT_FILE="$(find game -name project.godot -print -quit)"
+          if [ -z "$PROJECT_FILE" ]; then
+            echo "Could not find project.godot in the uploaded ZIP."
+            exit 1
+          fi
+          echo "PROJECT_DIR=$(dirname "$PROJECT_FILE")" >> "$GITHUB_ENV"
+
+      - name: Import project
+        run: godot --headless --path "$PROJECT_DIR" --editor --quit
+
+      - name: Ensure Web export preset exists
+        shell: bash
+        run: |
+          PRESETS="$PROJECT_DIR/export_presets.cfg"
+          if [ ! -f "$PRESETS" ]; then
+            cat > "$PRESETS" <<'EOF'
+          [preset.0]
+          name="Web"
+          platform="Web"
+          runnable=true
+          dedicated_server=false
+          custom_features=""
+          export_filter="all_resources"
+          include_filter=""
+          exclude_filter=""
+          export_path="build/index.html"
+          encryption_include_filters=""
+          encryption_exclude_filters=""
+          encrypt_pck=false
+          encrypt_directory=false
+
+          [preset.0.options]
+          custom_template/debug=""
+          custom_template/release=""
+          variant/extensions_support=false
+          variant/thread_support=false
+          vram_texture_compression/for_desktop=false
+          vram_texture_compression/for_mobile=false
+          html/export_icon=true
+          html/custom_html_shell=""
+          html/head_include=""
+          html/canvas_resize_policy=2
+          htmlותר
+          EOF
+            sed -i '/^htmlותר$/d' "$PRESETS"
+          fi
+          mkdir -p "$PROJECT_DIR/build"
+
+      - name: Export Web build
+        run: godot --headless --path "$PROJECT_DIR" --export-release "Web" "$PROJECT_DIR/build/index.html"
+
+      - name: Package for itch.io
+        shell: bash
+        run: |
+          cd "$PROJECT_DIR/build"
+          zip -r "$GITHUB_WORKSPACE/OVERCRANK-web-itch.zip" .
+
+      - name: Upload itch.io package
+        uses: actions/upload-artifact@v4
+        with:
+          name: OVERCRANK-web-itch
+          path: OVERCRANK-web-itch.zip
+          retention-days: 14
